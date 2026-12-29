@@ -372,16 +372,18 @@ label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}
         <div class="row" style="justify-content:space-between"><h2 class="sec-title">Inventario</h2><button class="btn red" id="newProd">+ Nueva pieza</button></div>
         <form id="prodForm" class="card" hidden>
           <h3 id="prodT" style="font-size:24px">Nueva pieza</h3><input type="hidden" id="a-id">
-          <div id="bo-w" hidden><label for="bo-q">Buscar en Boeing</label><div class="row"><input id="bo-q" class="in" type="search" placeholder="P/N, nombre o marca" style="flex:1;min-width:0"><button class="btn" type="button" id="bo-b">Buscar</button></div><p class="note" id="bo-m"></p><div class="list" id="bo-r"></div></div>
+          <div id="bo-w" hidden><label for="bo-q">Buscar en Boeing</label><div class="row"><input id="bo-q" class="in" type="search" placeholder="P/N, nombre o marca" aria-describedby="bo-m" style="flex:1;min-width:0"><button class="btn" type="button" id="bo-b">Buscar</button></div><p class="note" id="bo-m"></p><div class="list" id="bo-r"></div></div>
           <label for="a-n">Nombre</label><input id="a-n" class="in" required placeholder="Ej. Filtro de aceite">
           <div class="grid2"><div><label for="a-pn">Número de parte (P/N)</label><input id="a-pn" class="in" required></div><div><label for="a-b">Marca</label><input id="a-b" class="in"></div></div>
           <div class="grid2"><div><label for="a-a">Sistema (ATA)</label><select id="a-a" class="in"></select></div><div><label for="a-u">Unidad</label><input id="a-u" class="in" placeholder="Pieza, Lata 1 qt…"></div></div>
           <div class="grid2"><div id="a-s-w"><label for="a-s">Existencia inicial</label><input id="a-s" class="in" type="number" min="0" step="1" inputmode="numeric"></div><div><label for="a-m">Mínimo para surtir</label><input id="a-m" class="in" type="number" min="0" step="1" inputmode="numeric"></div></div>
           <div class="grid2"><div><label for="a-c">Costo (lo que pagas)</label><input id="a-c" class="in" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label for="a-p">Precio fijo en pesos</label><input id="a-p" class="in" type="number" min="0" step="0.01" inputmode="decimal"></div></div>
           <div class="grid2"><div><label for="a-bu">Precio Boeing (USD)</label><input id="a-bu" class="in" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label for="a-bf">Fecha de consulta</label><input id="a-bf" class="in" type="date"></div></div>
+          <div id="bp-w" hidden><label for="a-bc">Código Boeing</label><div class="row"><input id="a-bc" class="in" placeholder="Ej. REM38E=CH" style="flex:1;min-width:0"><button class="btn" type="button" id="bp-b">Traer precio</button></div><p class="note" id="bp-m"></p></div>
           <p class="note" id="a-calc"></p>
           <div class="actions"><button class="btn" type="submit">Guardar pieza</button><button class="btn ghost" type="button" id="a-x">Cerrar</button><button class="btn ghost" type="button" id="a-del" hidden>Quitar del catálogo</button></div>
         </form>
+        <div id="bp-all" hidden style="margin-top:12px"><button class="btn ghost" type="button" id="bp-ab" style="width:100%">Actualizar precios Boeing</button><p class="note" id="bp-am"></p></div>
         <input id="invq" class="search" type="search" placeholder="Buscar pieza o P/N" aria-label="Buscar en inventario" style="margin-top:12px">
         <div class="list" id="invs"></div>
       </div>
@@ -722,7 +724,7 @@ async function api(accion,datos){
 function applyProducts(rows){
   const seen=new Set();
   rows.forEach(r=>{seen.add(+r.id);const ex=r.extra||{};let p=PARTS.find(x=>x.id==r.id);
-    const base={id:+r.id,n:r.n,b:r.b,pn:r.pn,a:r.a,u:r.u,s:+r.s,m:+r.m,precio:+r.precio||0,precio_usd:+r.precio_usd||0};if(r.costo!=null)base.costo=+r.costo;if('base_usd' in r){base.base_usd=+r.base_usd||0;base.base_fecha=r.base_fecha||''}
+    const base={id:+r.id,n:r.n,b:r.b,pn:r.pn,a:r.a,u:r.u,s:+r.s,m:+r.m,precio:+r.precio||0,precio_usd:+r.precio_usd||0};if(r.costo!=null)base.costo=+r.costo;if('base_usd' in r){base.base_usd=+r.base_usd||0;base.base_fecha=r.base_fecha||'';base.base_pn=r.base_pn||''}
     if(p)Object.assign(p,ex,base);else PARTS.push(Object.assign({nsn:'',cond:'NE',cert:'',comp:[],loc:'CDMX (MMMX)',aog:0,alt:[]},ex,base))});
   for(let i=PARTS.length-1;i>=0;i--)if(!seen.has(+PARTS[i].id))PARTS.splice(i,1);
 }
@@ -751,7 +753,7 @@ async function staffLogin(user,pin,msgEl){
   try{await api('login');}catch(e){
     if(MODE==='mcp'&&!e.srv){MODE='local';cloudNote();try{await api('login')}catch(e2){STAFF='';msgEl.textContent='Usuario o PIN incorrecto.';return false}}
     else{STAFF='';msgEl.textContent=e.message==='PIN incorrecto'?'Usuario o PIN incorrecto.':e.message;return false}}
-  msgEl.textContent='';$('#lock').hidden=true;$('#shop').hidden=false;shop();refresh().then(syncTc);boeingReady();return true;
+  msgEl.textContent='';$('#lock').hidden=true;$('#shop').hidden=false;shop();refresh().then(()=>{syncTc();boeingReady()});return true;
 }
 async function run(accion,datos,okMsg){
   try{const r=await api(accion,datos);if(okMsg)toast(typeof okMsg==='function'?okMsg(r):okMsg);await refresh();return r}
@@ -773,21 +775,22 @@ $('#a-a').innerHTML='<option value="">Sin sistema</option>'+Object.keys(ATA).sor
 function openProd(p){
   const f=$('#prodForm');f.hidden=false;f.reset();$('#a-id').value=p?p.id:'';$('#prodT').textContent=p?'Editar pieza':'Nueva pieza';
   $('#a-s-w').hidden=!!p;$('#a-del').hidden=!p;$('#a-del').dataset.sure='';$('#a-del').textContent='Quitar del catálogo';
-  if(p){$('#a-n').value=p.n;$('#a-pn').value=p.pn;$('#a-b').value=p.b||'';$('#a-a').value=p.a||'';$('#a-u').value=p.u||'';$('#a-m').value=p.m;$('#a-c').value=p.costo||'';$('#a-p').value=p.precio||'';$('#a-bu').value=p.base_usd||'';$('#a-bf').value=p.base_fecha||''}
-  calcBase();BO=[];$('#bo-r').innerHTML='';$('#bo-m').textContent='';$('#bo-q').value=p?p.pn:'';
+  if(p){$('#a-n').value=p.n;$('#a-pn').value=p.pn;$('#a-b').value=p.b||'';$('#a-a').value=p.a||'';$('#a-u').value=p.u||'';$('#a-m').value=p.m;$('#a-c').value=p.costo||'';$('#a-p').value=p.precio||'';$('#a-bu').value=p.base_usd||'';$('#a-bf').value=p.base_fecha||'';$('#a-bc').value=p.base_pn||''}
+  calcBase();BO=[];$('#bo-r').innerHTML='';$('#bo-m').textContent='';$('#bp-m').textContent='';$('#bo-q').value=p?p.pn:'';
   f.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function calcBase(){const b=+$('#a-bu').value||0,v=conMargen(b,PRE.margen);
   $('#a-calc').textContent=b?`Venta: ${usd(b)} + ${PRE.margen}% = ${usd(v)}${PRE.tc>0?' = '+money(enMXN(v))+' MXN':''}. Se usa este precio en lugar del fijo.`:'Si pones el precio Boeing, la venta se calcula sola con tu utilidad y el dólar del día. Si no, se usa el precio fijo.'}
 // Buscar en Boeing: aparece solo cuando la función del servidor existe y ya tiene su llave
-let BO=[];
-const boeing=d=>timeout(fetch(SB_URL+'/functions/v1/boeing-buscar',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(d)}),20000).then(r=>r.json());
-function boeingReady(){if(MODE==='rest')boeing({estado:1}).then(j=>{$('#bo-w').hidden=!j.listo}).catch(()=>{})}
+let BO=[],BP=false;
+const boeing=d=>timeout(fetch(SB_URL+'/functions/v1/boeing',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(d)}),20000).then(r=>r.json());
+function boeingReady(){if(MODE==='rest')boeing({accion:'estado'}).then(j=>{$('#bo-w').hidden=!j.buscar;BP=!!j.precios;$('#bp-w').hidden=$('#bp-all').hidden=!BP;
+  if(BP&&PARTS.some(p=>p.base_pn&&(p.base_fecha||'')<hoy()))precioTodos()}).catch(()=>{})}
 async function buscarBoeing(){
   const t=$('#bo-q').value.trim(),m=$('#bo-m'),b=$('#bo-b');if(t.length<2){m.textContent='Escribe al menos 2 letras o números.';return}
   b.disabled=true;m.textContent='Buscando…';BO=[];$('#bo-r').innerHTML='';
-  try{const j=await boeing({pin:STAFF,texto:t});if(j.error)throw new Error(j.error);BO=j.piezas;
-    m.textContent=BO.length?(j.total>BO.length?`Primeras ${BO.length} de ${j.total}. `:'')+'Abre el precio en Boeing y escríbelo abajo en dólares.':'Boeing no encontró esa pieza.';
+  try{const j=await boeing({accion:'buscar',pin:STAFF,texto:t});if(j.error)throw new Error(j.error);BO=j.piezas;
+    m.textContent=BO.length?(j.total>BO.length?`Primeras ${BO.length} de ${j.total}. `:'')+(BP?'Elige la pieza y su precio llega solo.':'Abre el precio en Boeing y escríbelo abajo en dólares.'):'Boeing no encontró esa pieza.';
     const nueva=!$('#a-id').value;
     $('#bo-r').innerHTML=BO.map((x,i)=>`<div class="card"><b>${esc(x.n)}</b><div class="pn">P/N ${esc(x.pn)}${x.b?' · '+esc(x.b):''}</div>${x.d&&x.d!==x.n?`<div class="pn">${esc(x.d)}</div>`:''}<div class="row" style="margin-top:8px">${nueva?`<button class="btn red" type="button" data-bo="${i}">Usar esta pieza</button>`:''}${x.url?`<a class="btn ghost" style="text-decoration:none" href="${esc(x.url)}" target="_blank" rel="noopener">Ver precio en Boeing</a>`:''}</div></div>`).join('');
   }catch(e){m.textContent=e.message==='timeout'||e instanceof TypeError||e instanceof SyntaxError?'No hubo conexión con la búsqueda. Intenta otra vez.':e.message}
@@ -795,14 +798,39 @@ async function buscarBoeing(){
 }
 $('#bo-b').addEventListener('click',buscarBoeing);
 $('#bo-q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();buscarBoeing()}});
-$('#bo-r').addEventListener('click',e=>{const b=e.target.closest('[data-bo]');if(!b)return;const x=BO[b.dataset.bo];$('#a-n').value=x.n;$('#a-pn').value=x.pn;$('#a-b').value=x.b;$('#a-bu').focus()});
+$('#bo-r').addEventListener('click',e=>{const b=e.target.closest('[data-bo]');if(!b)return;const x=BO[b.dataset.bo];$('#a-n').value=x.n;$('#a-pn').value=x.pn;$('#a-b').value=x.b;$('#a-bc').value=x.pn_boeing;if(BP)precioUno();else $('#a-bu').focus()});
+const boErr=e=>e.message==='timeout'||e instanceof TypeError||e instanceof SyntaxError?'No hubo conexión con Boeing. Intenta otra vez.':e.message;
+async function precioUno(){
+  const c=$('#a-bc').value.trim(),m=$('#bp-m'),b=$('#bp-b');if(!c){m.textContent='Escribe el código Boeing o elige la pieza en la búsqueda.';return}
+  b.disabled=true;m.textContent='Consultando…';
+  try{const j=await boeing({accion:'precios',pin:STAFF,codigos:[c]});if(j.error)throw new Error(j.error);const x=j.precios[0];if($('#a-bc').value.trim()!==c)return;
+    if(x.error)throw new Error(x.error+' Puedes escribir el precio a mano.');
+    $('#a-bu').value=x.usd;$('#a-bf').value=hoy();calcBase();m.textContent=`Precio de Boeing: ${usd(x.usd)}${x.unidad?' por '+x.unidad:''}. ${x.hay?'Boeing tiene existencia.':'Boeing no tiene existencia.'} Falta guardar la pieza.`;
+  }catch(e){m.textContent=boErr(e)}finally{b.disabled=false}
+}
+$('#bp-b').addEventListener('click',precioUno);
+// Actualiza todas las piezas con código Boeing. Las que fallan conservan su precio anterior.
+let bpBusy=false;
+async function precioTodos(){
+  const m=$('#bp-am'),b=$('#bp-ab'),L=PARTS.filter(p=>p.base_pn);if(bpBusy)return;
+  if(!L.length){m.textContent='Ninguna pieza tiene código Boeing todavía. Agrégalo al editar la pieza.';return}
+  bpBusy=b.disabled=true;let ok=0;const mal=[];
+  try{for(let i=0;i<L.length;i+=20){const g=L.slice(i,i+20);m.textContent=`Consultando ${Math.min(i+20,L.length)} de ${L.length}…`;
+      const j=await boeing({accion:'precios',pin:STAFF,codigos:g.map(p=>p.base_pn)});if(j.error)throw new Error(j.error);
+      const items=[];g.forEach(p=>{const x=j.precios.find(y=>y.codigo===p.base_pn);if(x&&x.usd>0)items.push({id:p.id,base_usd:x.usd});else mal.push(p.pn)});
+      if(items.length){await api('base',{items,fecha:hoy()});ok+=items.length}}
+    m.textContent=`${ok} ${ok===1?'precio actualizado':'precios actualizados'}.`+(mal.length?' Sin precio nuevo: '+mal.join(', ')+'.':'');
+  }catch(e){m.textContent=(ok?ok+' actualizados antes de fallar. ':'')+boErr(e)}
+  if(ok)await refresh();bpBusy=b.disabled=false;
+}
+$('#bp-ab').addEventListener('click',precioTodos);
 $('#a-bu').addEventListener('input',()=>{$('#a-bf').value=+$('#a-bu').value?hoy():'';calcBase()});
 $('#s-pre').addEventListener('submit',async e=>{e.preventDefault();const t=+$('#c-tc').value||0;document.activeElement&&document.activeElement.blur();
   if(await run('precios',{margen:+$('#c-mar').value||0,tc_fijo:t},'Precios actualizados.')){useAuto();syncTc();repaint()}});
 $('#newProd').addEventListener('click',()=>{$('#prodForm').hidden?openProd(null):$('#prodForm').hidden=true});
 $('#a-x').addEventListener('click',()=>$('#prodForm').hidden=true);
 $('#prodForm').addEventListener('submit',async e=>{e.preventDefault();const id=$('#a-id').value;
-  const d={id:id?+id:null,n:$('#a-n').value.trim(),pn:$('#a-pn').value.trim(),b:$('#a-b').value.trim(),a:$('#a-a').value,u:$('#a-u').value.trim()||'Pieza',m:+$('#a-m').value||0,costo:+$('#a-c').value||0,precio:+$('#a-p').value||0,base_usd:+$('#a-bu').value||0,base_fecha:+$('#a-bu').value?($('#a-bf').value||hoy()):''};
+  const d={id:id?+id:null,n:$('#a-n').value.trim(),pn:$('#a-pn').value.trim(),b:$('#a-b').value.trim(),a:$('#a-a').value,u:$('#a-u').value.trim()||'Pieza',m:+$('#a-m').value||0,costo:+$('#a-c').value||0,precio:+$('#a-p').value||0,base_usd:+$('#a-bu').value||0,base_fecha:+$('#a-bu').value?($('#a-bf').value||hoy()):'',base_pn:$('#a-bc').value.trim()};
   if(!id)d.s=+$('#a-s').value||0;
   if(await run('producto',d,id?'Pieza actualizada.':'Pieza agregada al inventario.'))$('#prodForm').hidden=true});
 $('#a-del').addEventListener('click',async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='¿Seguro? Toca otra vez para quitarla';return}
