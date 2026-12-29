@@ -106,10 +106,10 @@ export async function handler(req, env, pedir = fetch) {
   if (!llave) return json({ error: 'Falta configurar la llave de Boeing.' }, 503);
 
   // Solo personal: mismo PIN y mismo bloqueo por intentos que el resto del taller
-  const pub = env('SUPABASE_ANON_KEY');
+  const pub = req.headers.get('apikey') || env('SUPABASE_ANON_KEY'); // la misma llave pública que usa la página
   const acceso = await pedir(env('SUPABASE_URL') + '/rest/v1/rpc/gj_api', {
     method: 'POST',
-    headers: { apikey: pub, Authorization: 'Bearer ' + pub, 'Content-Type': 'application/json' },
+    headers: { apikey: pub, 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_pin: String(d.pin || ''), p_accion: 'login', p_datos: {} }),
   }).then((r) => r.json()).catch(() => null);
   if (!acceso || acceso.ok !== true) return json({ error: (acceso && acceso.error) || 'No se pudo revisar el PIN.' }, 401);
