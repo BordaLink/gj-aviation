@@ -133,6 +133,7 @@ label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}
 .t-aog{background:var(--red);color:#fff}
 .t-cert{background:color-mix(in srgb,var(--navy) 10%,transparent);color:var(--ink)}
 .t-hz{background:#f0b84a;color:#3a2a00}
+.price{margin-top:8px;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:23px;line-height:1.15}.price small{display:block;font-family:Barlow,sans-serif;font-weight:500;font-size:13px;color:var(--mut)}
 .part .pn2{font-size:13px;color:var(--mut);margin-top:4px}
 .part .more{background:none;border:0;color:var(--navy);font-weight:700;padding:8px 0 0;font-size:15px;text-decoration:underline;min-height:40px}
 :root[data-theme=dark] .part .more{color:#c3cdea}
@@ -208,7 +209,7 @@ label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}
 .pline{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px;display:grid;gap:8px}
 .pl-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:end}
 .pl-r label{margin:0;font-size:14px}.pl-r .x{background:var(--line);border:0;border-radius:10px;min-height:48px;font-size:22px;color:var(--ink)}
-.tot{font-family:"Barlow Condensed";font-size:26px;margin:12px 0 0}
+.tot{font-family:"Barlow Condensed",sans-serif;font-size:26px;margin:12px 0 0}
 .cxl{opacity:.6}
 .seg.four{grid-template-columns:repeat(4,minmax(0,1fr))}.seg.four button{padding:10px 4px}
 .ship{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
@@ -325,6 +326,7 @@ label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}
   <section id="v-quote" hidden>
     <h2 class="sec-title">Mi cotización</h2>
     <div class="list" id="qitems"></div>
+    <div id="qtot" class="card" style="margin-top:14px" hidden></div>
     <form id="qform" class="card" style="margin-top:14px">
       <label for="f-name">Nombre</label><input id="f-name" class="in" required autocomplete="name">
       <label for="f-co">Empresa o taller</label><input id="f-co" class="in">
@@ -370,13 +372,18 @@ label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}
         <div class="row" style="justify-content:space-between"><h2 class="sec-title">Inventario</h2><button class="btn red" id="newProd">+ Nueva pieza</button></div>
         <form id="prodForm" class="card" hidden>
           <h3 id="prodT" style="font-size:24px">Nueva pieza</h3><input type="hidden" id="a-id">
+          <div id="bo-w" hidden><label for="bo-q">Buscar en Boeing</label><div class="row"><input id="bo-q" class="in" type="search" placeholder="P/N, nombre o marca" aria-describedby="bo-m" style="flex:1;min-width:0"><button class="btn" type="button" id="bo-b">Buscar</button></div><p class="note" id="bo-m"></p><div class="list" id="bo-r"></div></div>
           <label for="a-n">Nombre</label><input id="a-n" class="in" required placeholder="Ej. Filtro de aceite">
           <div class="grid2"><div><label for="a-pn">Número de parte (P/N)</label><input id="a-pn" class="in" required></div><div><label for="a-b">Marca</label><input id="a-b" class="in"></div></div>
           <div class="grid2"><div><label for="a-a">Sistema (ATA)</label><select id="a-a" class="in"></select></div><div><label for="a-u">Unidad</label><input id="a-u" class="in" placeholder="Pieza, Lata 1 qt…"></div></div>
           <div class="grid2"><div id="a-s-w"><label for="a-s">Existencia inicial</label><input id="a-s" class="in" type="number" min="0" step="1" inputmode="numeric"></div><div><label for="a-m">Mínimo para surtir</label><input id="a-m" class="in" type="number" min="0" step="1" inputmode="numeric"></div></div>
-          <div class="grid2"><div><label for="a-c">Costo (lo que pagas)</label><input id="a-c" class="in" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label for="a-p">Precio de venta</label><input id="a-p" class="in" type="number" min="0" step="0.01" inputmode="decimal"></div></div>
+          <div class="grid2"><div><label for="a-c">Costo (lo que pagas)</label><input id="a-c" class="in" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label for="a-p">Precio fijo en pesos</label><input id="a-p" class="in" type="number" min="0" step="0.01" inputmode="decimal"></div></div>
+          <div class="grid2"><div><label for="a-bu">Precio Boeing (USD)</label><input id="a-bu" class="in" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label for="a-bf">Fecha de consulta</label><input id="a-bf" class="in" type="date"></div></div>
+          <div id="bp-w" hidden><label for="a-bc">Código Boeing</label><div class="row"><input id="a-bc" class="in" placeholder="Ej. REM38E=CH" style="flex:1;min-width:0"><button class="btn" type="button" id="bp-b">Traer precio</button></div><p class="note" id="bp-m"></p></div>
+          <p class="note" id="a-calc"></p>
           <div class="actions"><button class="btn" type="submit">Guardar pieza</button><button class="btn ghost" type="button" id="a-x">Cerrar</button><button class="btn ghost" type="button" id="a-del" hidden>Quitar del catálogo</button></div>
         </form>
+        <div id="bp-all" hidden style="margin-top:12px"><button class="btn ghost" type="button" id="bp-ab" style="width:100%">Actualizar precios Boeing</button><p class="note" id="bp-am"></p></div>
         <input id="invq" class="search" type="search" placeholder="Buscar pieza o P/N" aria-label="Buscar en inventario" style="margin-top:12px">
         <div class="list" id="invs"></div>
       </div>
@@ -409,6 +416,14 @@ label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}
         <div id="pinrow" hidden><label for="c-pin">Nuevo PIN del taller (4 a 8 números)</label><input id="c-pin" class="in" type="password" inputmode="numeric" maxlength="8">
         <div class="actions"><button class="btn ghost" type="button" id="pinbtn">Cambiar PIN</button></div></div>
         <p class="note" id="setmsg"></p>
+      </form>
+      <form id="s-pre" class="card" hidden style="margin-top:14px">
+        <h2 class="sec-title">Precios</h2>
+        <p class="note">Precio de venta = precio Boeing en dólares más tu utilidad. En pesos cambia solo con el dólar.</p>
+        <label for="c-mar">Utilidad sobre el precio Boeing (%)</label><input id="c-mar" class="in" type="number" min="0" max="500" step="0.1" inputmode="decimal" required>
+        <label for="c-tc">Tipo de cambio fijo (déjalo vacío para usar el del día)</label><input id="c-tc" class="in" type="number" min="5" max="100" step="0.0001" inputmode="decimal" placeholder="Automático">
+        <p class="note" id="tcnow"></p>
+        <div class="actions"><button class="btn" type="submit">Guardar precios</button></div>
       </form>
     </div>
   </section>
@@ -530,20 +545,24 @@ function renderParts(){
    <div class="pn"><b>P/N ${esc(p.pn)}</b>${p.nsn?' · NSN '+esc(p.nsn):''} · ${esc(p.b)} · ${esc(p.u)}</div>
    <span class="tag t-ata">${esc(ataLbl(p.a))}</span> <span class="tag t-cond c-${esc(p.cond)}" title="${esc(COND[p.cond]||'')}">${esc(p.cond)}</span> <span class="tag t-cert">${esc(CERTS[p.cert||''])}</span> ${p.aog&&p.s>0?'<span class="tag t-aog">⚡ AOG · envío en 2 h</span>':''} ${p.hz?'<span class="tag t-hz">HazMat</span>':''} ${avail(p)}
    <div class="pn2">📍 ${esc(p.loc||'CDMX (MMMX)')}${p.comp&&p.comp.length?' · Para: '+esc(p.comp.length===MODELS.length?'todos los modelos':p.comp.join(', ')):''}</div>
+   ${priceHTML(p)}
    <button class="more" data-tech="${p.id}">Ficha técnica y certificado ›</button></div>
    <button class="btn red add" data-add="${p.id}">${cart[p.id]?'Agregado ('+cart[p.id]+')':'+ Cotizar'}</button></div>`).join(''):'<p class="empty">No encontramos esa pieza'+(aogOn?' con despacho inmediato':'')+'. Agrégala a la cotización por WhatsApp con su número de parte o NSN y la conseguimos.</p>';
 }
 function count(){const n=Object.values(cart).reduce((a,b)=>a+b,0);$('#cnt').textContent=n;$('#cnt').hidden=!n}
 function renderQuote(){
   const ids=Object.keys(cart);
-  $('#qitems').innerHTML=ids.length?ids.map(id=>{const p=PARTS.find(x=>x.id==id);return `<div class="card inv"><div><h3 style="font-size:20px">${esc(p.n)}</h3><div class="pn">P/N ${esc(p.pn)} · ${esc(p.u)}</div></div>
+  $('#qitems').innerHTML=ids.length?ids.map(id=>{const p=PARTS.find(x=>x.id==id);return `<div class="card inv"><div><h3 style="font-size:20px">${esc(p.n)}</h3><div class="pn">P/N ${esc(p.pn)} · ${esc(p.u)}</div>${priceHTML(p,cart[id])}</div>
    <div class="qty"><button data-q="${id}" data-d="-1" aria-label="Menos">−</button><span>${cart[id]}</span><button data-q="${id}" data-d="1" aria-label="Más">+</button></div></div>`}).join(''):'<p class="empty">Aún no agregas piezas. Ve al catálogo y toca “+ Cotizar”.</p>';
+  const qt=quoteTotal(cart),qb=$('#qtot');qb.hidden=!ids.length;
+  qb.innerHTML=ids.length?`<p class="tot" style="margin:0">Total estimado: ${esc(qt.txt)}</p>${qt.pend?`<p class="note">${qt.pend===1?'Falta el precio de 1 pieza':'Faltan los precios de '+qt.pend+' piezas'}; te lo confirmamos al responder.</p>`:''}<p class="note">${esc(priceNote())}</p>`:'';
   $('#call').href='tel:+52'+CFG.tel.replace(/\D/g,'');
-  $('#contact').textContent='Tel. '+CFG.tel+' · '+CFG.mail;$('#vig').textContent='Las cotizaciones de G&J tienen vigencia de '+(+CFG.vig||15)+' días. Las solicitudes AOG se atienden primero.';
+  $('#contact').textContent='Tel. '+CFG.tel+' · '+CFG.mail;$('#vig').textContent='Las cotizaciones de G&J tienen vigencia de '+(+CFG.vig||15)+' días en su precio en dólares; en pesos se calcula al tipo de cambio del día de pago. Las solicitudes AOG se atienden primero.';
 }
 function msg(){
-  const lines=Object.keys(cart).map(id=>{const p=PARTS.find(x=>x.id==id);return `• ${cart[id]} x ${p.n} (P/N ${p.pn}${p.cond?', cond. '+p.cond:''})`});
-  return `Hola G&J Aviation, quiero cotizar:\n${lines.join('\n')}\n\nNombre: ${$('#f-name').value}\nEmpresa: ${$('#f-co').value||'-'}\nAeronave: ${$('#f-ac').value||'-'}\nUrgencia: ${$('#f-urg').value?'AOG, avión en tierra':'Normal'}\nCertificado requerido: ${$('#f-cert').value||'Cualquiera'}\nNotas: ${$('#f-notes').value||'-'}`;
+  const lines=Object.keys(cart).map(id=>{const p=PARTS.find(x=>x.id==id);return `• ${cart[id]} x ${p.n} (P/N ${p.pn}${p.cond?', cond. '+p.cond:''}): ${priceTxt(p)}`});
+  const qt=quoteTotal(cart);
+  return `Hola G&J Aviation, quiero cotizar:\n${lines.join('\n')}\n\nTotal estimado: ${qt.txt}${qt.pend?' (más '+qt.pend+' por confirmar)':''}\n${priceNote()}\n\nNombre: ${$('#f-name').value}\nEmpresa: ${$('#f-co').value||'-'}\nAeronave: ${$('#f-ac').value||'-'}\nUrgencia: ${$('#f-urg').value?'AOG, avión en tierra':'Normal'}\nCertificado requerido: ${$('#f-cert').value||'Cualquiera'}\nNotas: ${$('#f-notes').value||'-'}`;
 }
 let via='wa';
 $$('#qform [data-via]').forEach(b=>b.addEventListener('click',()=>via=b.dataset.via));
@@ -552,7 +571,7 @@ $('#qform').addEventListener('submit',e=>{
   if(!Object.keys(cart).length){$('#sent').hidden=false;$('#sent').textContent='Agrega al menos una pieza del catálogo.';return}
   const text=msg();
   const url=via==='wa'?'https://wa.me/52'+CFG.wa.replace(/\D/g,'')+'?text='+encodeURIComponent(text):'mailto:'+CFG.mail+'?subject='+encodeURIComponent('Cotización G&J')+'&body='+encodeURIComponent(text);
-  REQS.unshift({id:Date.now(),tel:(load('user',{}).tel||''),name:$('#f-name').value,co:$('#f-co').value,ac:$('#f-ac').value,items:{...cart},via,urg:$('#f-urg').value,cert:$('#f-cert').value,vence:new Date(Date.now()+(+CFG.vig||15)*864e5).toISOString().slice(0,10),d:new Date().toISOString().slice(0,10),done:false});save('reqs',REQS);
+  REQS.unshift({id:Date.now(),tel:(load('user',{}).tel||''),name:$('#f-name').value,co:$('#f-co').value,ac:$('#f-ac').value,items:{...cart},usd:Object.fromEntries(Object.keys(cart).map(id=>[id,(PARTS.find(x=>x.id==id)||{}).precio_usd||0])),via,urg:$('#f-urg').value,cert:$('#f-cert').value,vence:new Date(Date.now()+(+CFG.vig||15)*864e5).toISOString().slice(0,10),d:new Date().toISOString().slice(0,10),done:false});save('reqs',REQS);
   const box=$('#sent');box.hidden=false;
   box.innerHTML=`Tu cotización está lista. <a href="${esc(url)}" target="_blank" rel="noopener"><b>${via==='wa'?'Abrir WhatsApp':'Abrir correo'}</b></a> y presiona enviar allá. Si no se abre, llámanos al ${esc(CFG.tel)}.`;
   try{window.open(url,'_blank')}catch(err){}
@@ -587,7 +606,7 @@ $('#parts').addEventListener('click',e=>{const b=e.target.closest('[data-add]');
 $('#qitems').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const id=b.dataset.q;cart[id]+=+b.dataset.d;if(cart[id]<=0)delete cart[id];save('cart',cart);count();renderQuote();renderParts()});
 $('#enter').addEventListener('click',()=>staffLogin(null,$('#pin').value,$('#pinmsg')));
 $('#pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('#enter').click()});
-$('#subnav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#subnav button').forEach(x=>x.classList.toggle('on',x===b));['ord','inv','ped','req','set'].forEach(s=>$('#s-'+s).hidden=s!==b.dataset.s)});
+$('#subnav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#subnav button').forEach(x=>x.classList.toggle('on',x===b));['ord','inv','ped','req','set'].forEach(s=>$('#s-'+s).hidden=s!==b.dataset.s);$('#s-pre').hidden=b.dataset.s!=='set'});
 $('#newOrd').addEventListener('click',()=>{$('#ordForm').hidden=!$('#ordForm').hidden});
 $('#ordForm').addEventListener('submit',e=>{e.preventDefault();ORDS.unshift({id:Date.now(),ac:$('#o-ac').value,cl:$('#o-cl').value,job:$('#o-job').value,d:new Date().toISOString().slice(0,10),st:0});save('ords',ORDS);e.target.reset();e.target.hidden=true;stats();renderOrds()});
 $('#ords').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;const o=ORDS.find(x=>x.id==b.dataset.st);o.st=(o.st+1)%ST.length;save('ords',ORDS);stats();renderOrds()});
@@ -598,6 +617,55 @@ $('#s-set').addEventListener('submit',e=>{e.preventDefault();CFG={wa:$('#c-wa').
 const SB_URL='https://weghuyogdbimqpvfarzf.supabase.co', SB_KEY='sb_publishable__lh2g2Xy03DCWgJQM2ecow_O0igyrP0', SB_REF='weghuyogdbimqpvfarzf';
 let MODE='local', STAFF='', PEDS=load('peds',[]), pedTipo='venta', pedFil='', invQ='';
 const money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(+n||0);
+// --- Precios: base Boeing en USD + utilidad, en pesos al tipo de cambio ---
+// PRE.margen solo llega al personal; al cliente le llega el precio de venta ya calculado.
+let PRE=Object.assign({margen:30,tc:0,tc_fecha:'',tc_fijo:false},load('precios',{}));
+const r2=n=>Math.round((+n+Number.EPSILON)*100)/100;
+const usd=n=>'US$'+new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(+n||0);
+const conMargen=(b,m)=>r2((+b||0)*(1+(+m||0)/100));
+const enMXN=u=>PRE.tc>0?r2(u*PRE.tc):0;
+const ventaMXN=p=>p.precio_usd>0?enMXN(p.precio_usd):(+p.precio||0);
+const fcorta=f=>f?String(f).slice(0,10).split('-').reverse().join('/'):'';
+function priceTxt(p){return p.precio_usd>0?usd(p.precio_usd)+' c/u'+(PRE.tc>0?' (aprox. '+money(enMXN(p.precio_usd))+' MXN)':''):p.precio>0?money(p.precio)+' MXN c/u':'precio por confirmar'}
+function priceHTML(p,q){
+  if(!(p.precio_usd>0)&&!(p.precio>0))return '<div class="price"><small>Precio por confirmar</small></div>';
+  const m=ventaMXN(p),n=q||1,main=m?money(r2(m*n))+' MXN':usd(p.precio_usd*n);
+  const sub=[p.precio_usd>0&&m?usd(r2(p.precio_usd*n)):'',n>1?n+' piezas':'c/u'].filter(Boolean).join(' · ');
+  return `<div class="price">${esc(main)}<small>${esc(sub)}</small></div>`;
+}
+function quoteTotal(items){
+  let u=0,fijo=0,pend=0,m=0;
+  for(const id in items){const p=PARTS.find(x=>x.id==id),q=items[id];if(!p)continue;
+    if(p.precio_usd>0){u+=p.precio_usd*q;m+=enMXN(p.precio_usd)*q}else if(p.precio>0){fijo+=p.precio*q;m+=p.precio*q}else pend++}
+  u=r2(u);fijo=r2(fijo);m=r2(m);
+  const txt=!u&&!fijo?'por confirmar':u&&!(PRE.tc>0)?usd(u)+(fijo?' + '+money(fijo)+' MXN':''):money(m)+' MXN'+(u&&!fijo?' ('+usd(u)+')':'');
+  return {txt,pend};
+}
+function priceNote(){
+  return (PRE.tc>0?'Tipo de cambio: $'+(+PRE.tc).toFixed(4)+' por dólar'+(PRE.tc_fecha?' ('+fcorta(PRE.tc_fecha)+')':'')+'. ':'')+'Los precios en pesos están sujetos a cambio según el dólar del día de pago. No incluyen IVA ni envío.';
+}
+function setPre(x){if(!x)return;for(const k of ['margen','tc'])if(x[k]!=null)PRE[k]=+x[k]||0;if('tc_fecha' in x)PRE.tc_fecha=x.tc_fecha||'';if('tc_fijo' in x)PRE.tc_fijo=!!x.tc_fijo;
+  const {margen,...pub}=PRE;save('precios',MODE==='local'?PRE:pub)}
+function repaint(){renderParts();if(!$('#v-quote').hidden)renderQuote();if(!$('#shop').hidden)renderInv();fillPre()}
+function fillPre(){
+  if(document.activeElement&&$('#s-pre').contains(document.activeElement))return;
+  $('#c-mar').value=PRE.margen;$('#c-tc').value=PRE.tc_fijo&&PRE.tc?PRE.tc:'';
+  $('#tcnow').textContent=PRE.tc>0?`En uso: $${(+PRE.tc).toFixed(4)} por dólar, ${PRE.tc_fijo?'fijado por ti':'automático'}${PRE.tc_fecha?' del '+fcorta(PRE.tc_fecha):''}.`:'Todavía no hay tipo de cambio: los clientes ven el precio solo en dólares.';
+}
+// Banxico primero; si no responde, el promedio de Frankfurter. Sin internet se queda el último guardado.
+async function fetchTc(){
+  for(const q of ['?providers=banxico','']){
+    try{const r=await timeout(fetch('https://api.frankfurter.dev/v2/rate/USD/MXN'+q),6000);if(!r.ok)continue;const j=await r.json(),v=+j.rate;
+      if(v>=5&&v<=100&&/^\d{4}-\d\d-\d\d$/.test(j.date||''))return {tc:v,tc_fecha:j.date}}catch(e){}
+  }
+  return null;
+}
+let AUTO=null;
+function useAuto(){if(AUTO&&!PRE.tc_fijo&&AUTO.tc_fecha>=(PRE.tc_fecha||''))setPre({...AUTO})}
+async function syncTc(){ // el personal deja guardado el último tipo de cambio
+  if(!AUTO||PRE.tc_fijo||!STAFF)return;
+  try{await api('tc',AUTO)}catch(e){}
+}
 const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const toast=t=>{const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>el.hidden=true,4200)};
 const sqlLit=s=>"'"+String(s).replace(/'/g,"''")+"'";
@@ -641,20 +709,22 @@ function local(accion,d){
     o.items.forEach(it=>{P(it.producto_id).s+=o.tipo==='venta'?it.cantidad:-it.cantidad});o.estado='cancelado';return {ok:true}}
   if(accion==='ajuste'){const p=P(d.producto_id);if(p.s+d.delta<0)throw new Error('La existencia no puede quedar en negativo');p.s+=d.delta;return {ok:true}}
   if(accion==='producto'){if(!d.n||!d.pn)throw new Error('Falta nombre o número de parte');
-    if(d.id){Object.assign(P(d.id),{n:d.n,b:d.b,pn:d.pn,a:d.a,u:d.u||'Pieza',m:d.m,costo:d.costo,precio:d.precio});return {ok:true,id:d.id}}
-    const id=PARTS.reduce((a,b)=>Math.max(a,b.id),0)+1;PARTS.push({id,n:d.n,b:d.b,pn:d.pn,a:d.a,u:d.u||'Pieza',s:d.s||0,m:d.m||0,costo:d.costo||0,precio:d.precio||0,nsn:'',cond:'NE',cert:'',comp:[],loc:'CDMX (MMMX)',aog:0,alt:[]});return {ok:true,id}}
+    if(d.id){Object.assign(P(d.id),{n:d.n,b:d.b,pn:d.pn,a:d.a,u:d.u||'Pieza',m:d.m,costo:d.costo,precio:d.precio,base_usd:d.base_usd,base_fecha:d.base_fecha,precio_usd:conMargen(d.base_usd,PRE.margen)});return {ok:true,id:d.id}}
+    const id=PARTS.reduce((a,b)=>Math.max(a,b.id),0)+1;PARTS.push({id,n:d.n,b:d.b,pn:d.pn,a:d.a,u:d.u||'Pieza',s:d.s||0,m:d.m||0,costo:d.costo||0,precio:d.precio||0,base_usd:d.base_usd||0,base_fecha:d.base_fecha,precio_usd:conMargen(d.base_usd,PRE.margen),nsn:'',cond:'NE',cert:'',comp:[],loc:'CDMX (MMMX)',aog:0,alt:[]});return {ok:true,id}}
+  if(accion==='precios'){setPre({margen:d.margen,tc_fijo:d.tc_fijo>0,...(d.tc_fijo>0?{tc:d.tc_fijo,tc_fecha:hoy()}:PRE.tc_fijo?{tc:0,tc_fecha:''}:{})});PARTS.forEach(p=>p.precio_usd=conMargen(p.base_usd,PRE.margen));return {ok:true}}
+  if(accion==='tc')return {ok:true};
   if(accion==='borrar'){const i=PARTS.findIndex(x=>x.id==d.id);if(i>=0)PARTS.splice(i,1);return {ok:true}}
   if(accion==='pin')throw new Error('El PIN se cambia solo con la nube conectada');
   throw new Error('Acción desconocida');
 }
 async function api(accion,datos){
   if(MODE==='rest'||MODE==='mcp'){const r=await(MODE==='rest'?viaRest:viaMcp)(accion,datos);if(r&&r.error){const e=new Error(r.error);e.srv=1;throw e}return r}
-  const r=local(accion,datos||{});save('parts2',PARTS.map(({id,n,b,pn,a,u,s,m,costo,precio})=>({id,n,b,pn,a,u,s,m,costo,precio})));save('peds',PEDS);return r;
+  const r=local(accion,datos||{});save('parts2',PARTS.map(({id,n,b,pn,a,u,s,m,costo,precio,base_usd,base_fecha,precio_usd})=>({id,n,b,pn,a,u,s,m,costo,precio,base_usd,base_fecha,precio_usd})));save('peds',PEDS);return r;
 }
 function applyProducts(rows){
   const seen=new Set();
   rows.forEach(r=>{seen.add(+r.id);const ex=r.extra||{};let p=PARTS.find(x=>x.id==r.id);
-    const base={id:+r.id,n:r.n,b:r.b,pn:r.pn,a:r.a,u:r.u,s:+r.s,m:+r.m,precio:+r.precio||0};if(r.costo!=null)base.costo=+r.costo;
+    const base={id:+r.id,n:r.n,b:r.b,pn:r.pn,a:r.a,u:r.u,s:+r.s,m:+r.m,precio:+r.precio||0,precio_usd:+r.precio_usd||0};if(r.costo!=null)base.costo=+r.costo;if('base_usd' in r){base.base_usd=+r.base_usd||0;base.base_fecha=r.base_fecha||'';base.base_pn=r.base_pn||''}
     if(p)Object.assign(p,ex,base);else PARTS.push(Object.assign({nsn:'',cond:'NE',cert:'',comp:[],loc:'CDMX (MMMX)',aog:0,alt:[]},ex,base))});
   for(let i=PARTS.length-1;i>=0;i--)if(!seen.has(+PARTS[i].id))PARTS.splice(i,1);
 }
@@ -666,11 +736,15 @@ function cloudNote(){
 }
 const ready=(async()=>{
   try{const rows=await timeout(fetch(SB_URL+'/rest/v1/rpc/gj_api',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_pin:'',p_accion:'catalogo',p_datos:{}})}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),8000);
-    MODE='rest';applyProducts(rows);renderChips();renderParts();return}catch(e){}
+    MODE='rest';applyProducts(rows);renderChips();renderParts();
+    // Solo si la base ya trae precios: en la versión anterior 'tarifa' contaría como PIN fallido
+    if(rows.some(r=>'precio_usd' in r))viaRest('tarifa').then(t=>{if(t&&!t.error)setPre(t);useAuto();repaint()}).catch(()=>{});
+    return}catch(e){}
   try{if(window.claude&&window.claude.use){MCP=await timeout(window.claude.use('mcp'),10000);if(MCP)MODE='mcp'}}catch(e){MCP=null}
 })().finally(()=>{cloudNote();const n=$('#lgmsg');if(n&&MODE==='local')n.textContent='Modo de prueba: usuario admin · PIN 1234'});
+const tcReady=fetchTc().then(t=>{AUTO=t;useAuto();repaint();syncTc()});
 async function refresh(){
-  try{const d=await api('datos');applyProducts(d.productos);PEDS=d.pedidos||[]}catch(e){toast(e.message)}
+  try{const d=await api('datos');applyProducts(d.productos);if(d.precios){setPre(d.precios);useAuto()}fillPre();PEDS=d.pedidos||[]}catch(e){toast(e.message)}
   stats();renderInv();renderPeds();renderReqs();renderParts();
 }
 async function staffLogin(user,pin,msgEl){
@@ -679,7 +753,7 @@ async function staffLogin(user,pin,msgEl){
   try{await api('login');}catch(e){
     if(MODE==='mcp'&&!e.srv){MODE='local';cloudNote();try{await api('login')}catch(e2){STAFF='';msgEl.textContent='Usuario o PIN incorrecto.';return false}}
     else{STAFF='';msgEl.textContent=e.message==='PIN incorrecto'?'Usuario o PIN incorrecto.':e.message;return false}}
-  msgEl.textContent='';$('#lock').hidden=true;$('#shop').hidden=false;shop();refresh();return true;
+  msgEl.textContent='';$('#lock').hidden=true;$('#shop').hidden=false;shop();refresh().then(()=>{syncTc();boeingReady()});return true;
 }
 async function run(accion,datos,okMsg){
   try{const r=await api(accion,datos);if(okMsg)toast(typeof okMsg==='function'?okMsg(r):okMsg);await refresh();return r}
@@ -692,8 +766,8 @@ function renderInv(){
   const L=PARTS.filter(p=>!q||(p.n+' '+p.pn+' '+p.b).toLowerCase().includes(q)).sort((a,b)=>(a.s-a.m)-(b.s-b.m));
   $('#invs').innerHTML=L.length?L.map(p=>`<div class="card inv"><div><h3 style="font-size:20px">${esc(p.n)}</h3>
    <div class="pn">P/N ${esc(p.pn)} · ${esc(p.b)} · mínimo ${esc(p.m)}</div>
-   <div class="pn">${p.precio?'Precio '+esc(money(p.precio)):'Sin precio'}${p.costo?' · costo '+esc(money(p.costo)):''}</div>
-   ${p.s<=p.m?'<span class="tag t-low">Surtir</span> ':''}<button class="more" data-edit="${p.id}">Editar</button></div>
+   <div class="pn">${p.precio_usd>0?'Boeing '+esc(usd(p.base_usd))+(p.base_fecha?' ('+esc(fcorta(p.base_fecha))+')':'')+' · venta '+esc(usd(p.precio_usd))+(PRE.tc>0?' = '+esc(money(ventaMXN(p))):''):p.precio?'Precio '+esc(money(p.precio)):'Sin precio'}${p.costo?' · costo '+esc(money(p.costo)):''}</div>
+   ${p.s<=p.m?'<span class="tag t-low">Surtir</span> ':''}${p.precio_usd>0&&p.base_fecha&&Date.now()-new Date(p.base_fecha)>30*864e5?'<span class="tag t-pe">Revisar precio Boeing</span> ':''}<button class="more" data-edit="${p.id}">Editar</button></div>
    <div class="qty"><button data-i="${p.id}" data-d="-1" aria-label="Restar">−</button><span>${esc(p.s)}</span><button data-i="${p.id}" data-d="1" aria-label="Sumar">+</button></div></div>`).join(''):'<p class="empty">No hay piezas con ese nombre.</p>';
 }
 $('#invq').addEventListener('input',e=>{invQ=e.target.value.trim();renderInv()});
@@ -701,13 +775,62 @@ $('#a-a').innerHTML='<option value="">Sin sistema</option>'+Object.keys(ATA).sor
 function openProd(p){
   const f=$('#prodForm');f.hidden=false;f.reset();$('#a-id').value=p?p.id:'';$('#prodT').textContent=p?'Editar pieza':'Nueva pieza';
   $('#a-s-w').hidden=!!p;$('#a-del').hidden=!p;$('#a-del').dataset.sure='';$('#a-del').textContent='Quitar del catálogo';
-  if(p){$('#a-n').value=p.n;$('#a-pn').value=p.pn;$('#a-b').value=p.b||'';$('#a-a').value=p.a||'';$('#a-u').value=p.u||'';$('#a-m').value=p.m;$('#a-c').value=p.costo||'';$('#a-p').value=p.precio||''}
+  if(p){$('#a-n').value=p.n;$('#a-pn').value=p.pn;$('#a-b').value=p.b||'';$('#a-a').value=p.a||'';$('#a-u').value=p.u||'';$('#a-m').value=p.m;$('#a-c').value=p.costo||'';$('#a-p').value=p.precio||'';$('#a-bu').value=p.base_usd||'';$('#a-bf').value=p.base_fecha||'';$('#a-bc').value=p.base_pn||''}
+  calcBase();BO=[];$('#bo-r').innerHTML='';$('#bo-m').textContent='';$('#bp-m').textContent='';$('#bo-q').value=p?p.pn:'';
   f.scrollIntoView({behavior:'smooth',block:'start'});
 }
+function calcBase(){const b=+$('#a-bu').value||0,v=conMargen(b,PRE.margen);
+  $('#a-calc').textContent=b?`Venta: ${usd(b)} + ${PRE.margen}% = ${usd(v)}${PRE.tc>0?' = '+money(enMXN(v))+' MXN':''}. Se usa este precio en lugar del fijo.`:'Si pones el precio Boeing, la venta se calcula sola con tu utilidad y el dólar del día. Si no, se usa el precio fijo.'}
+// Buscar en Boeing: aparece solo cuando la función del servidor existe y ya tiene su llave
+let BO=[],BP=false;
+const boeing=d=>timeout(fetch(SB_URL+'/functions/v1/boeing',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(d)}),20000).then(r=>r.json());
+function boeingReady(){if(MODE==='rest')boeing({accion:'estado'}).then(j=>{$('#bo-w').hidden=!j.buscar;BP=!!j.precios;$('#bp-w').hidden=$('#bp-all').hidden=!BP;
+  if(BP&&PARTS.some(p=>p.base_pn&&(p.base_fecha||'')<hoy()))precioTodos()}).catch(()=>{})}
+async function buscarBoeing(){
+  const t=$('#bo-q').value.trim(),m=$('#bo-m'),b=$('#bo-b');if(t.length<2){m.textContent='Escribe al menos 2 letras o números.';return}
+  b.disabled=true;m.textContent='Buscando…';BO=[];$('#bo-r').innerHTML='';
+  try{const j=await boeing({accion:'buscar',pin:STAFF,texto:t});if(j.error)throw new Error(j.error);BO=j.piezas;
+    m.textContent=BO.length?(j.total>BO.length?`Primeras ${BO.length} de ${j.total}. `:'')+(BP?'Elige la pieza y su precio llega solo.':'Abre el precio en Boeing y escríbelo abajo en dólares.'):'Boeing no encontró esa pieza.';
+    const nueva=!$('#a-id').value;
+    $('#bo-r').innerHTML=BO.map((x,i)=>`<div class="card"><b>${esc(x.n)}</b><div class="pn">P/N ${esc(x.pn)}${x.b?' · '+esc(x.b):''}</div>${x.d&&x.d!==x.n?`<div class="pn">${esc(x.d)}</div>`:''}<div class="row" style="margin-top:8px">${nueva?`<button class="btn red" type="button" data-bo="${i}">Usar esta pieza</button>`:''}${x.url?`<a class="btn ghost" style="text-decoration:none" href="${esc(x.url)}" target="_blank" rel="noopener">Ver precio en Boeing</a>`:''}</div></div>`).join('');
+  }catch(e){m.textContent=e.message==='timeout'||e instanceof TypeError||e instanceof SyntaxError?'No hubo conexión con la búsqueda. Intenta otra vez.':e.message}
+  b.disabled=false;
+}
+$('#bo-b').addEventListener('click',buscarBoeing);
+$('#bo-q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();buscarBoeing()}});
+$('#bo-r').addEventListener('click',e=>{const b=e.target.closest('[data-bo]');if(!b)return;const x=BO[b.dataset.bo];$('#a-n').value=x.n;$('#a-pn').value=x.pn;$('#a-b').value=x.b;$('#a-bc').value=x.pn_boeing;if(BP)precioUno();else $('#a-bu').focus()});
+const boErr=e=>e.message==='timeout'||e instanceof TypeError||e instanceof SyntaxError?'No hubo conexión con Boeing. Intenta otra vez.':e.message;
+async function precioUno(){
+  const c=$('#a-bc').value.trim(),m=$('#bp-m'),b=$('#bp-b');if(!c){m.textContent='Escribe el código Boeing o elige la pieza en la búsqueda.';return}
+  b.disabled=true;m.textContent='Consultando…';
+  try{const j=await boeing({accion:'precios',pin:STAFF,codigos:[c]});if(j.error)throw new Error(j.error);const x=j.precios[0];if($('#a-bc').value.trim()!==c)return;
+    if(x.error)throw new Error(x.error+' Puedes escribir el precio a mano.');
+    $('#a-bu').value=x.usd;$('#a-bf').value=hoy();calcBase();m.textContent=`Precio de Boeing: ${usd(x.usd)}${x.unidad?' por '+x.unidad:''}. ${x.hay?'Boeing tiene existencia.':'Boeing no tiene existencia.'} Falta guardar la pieza.`;
+  }catch(e){m.textContent=boErr(e)}finally{b.disabled=false}
+}
+$('#bp-b').addEventListener('click',precioUno);
+// Actualiza todas las piezas con código Boeing. Las que fallan conservan su precio anterior.
+let bpBusy=false;
+async function precioTodos(){
+  const m=$('#bp-am'),b=$('#bp-ab'),L=PARTS.filter(p=>p.base_pn);if(bpBusy)return;
+  if(!L.length){m.textContent='Ninguna pieza tiene código Boeing todavía. Agrégalo al editar la pieza.';return}
+  bpBusy=b.disabled=true;let ok=0;const mal=[];
+  try{for(let i=0;i<L.length;i+=20){const g=L.slice(i,i+20);m.textContent=`Consultando ${Math.min(i+20,L.length)} de ${L.length}…`;
+      const j=await boeing({accion:'precios',pin:STAFF,codigos:g.map(p=>p.base_pn)});if(j.error)throw new Error(j.error);
+      const items=[];g.forEach(p=>{const x=j.precios.find(y=>y.codigo===p.base_pn);if(x&&x.usd>0)items.push({id:p.id,base_usd:x.usd});else mal.push(p.pn)});
+      if(items.length){await api('base',{items,fecha:hoy()});ok+=items.length}}
+    m.textContent=`${ok} ${ok===1?'precio actualizado':'precios actualizados'}.`+(mal.length?' Sin precio nuevo: '+mal.join(', ')+'.':'');
+  }catch(e){m.textContent=(ok?ok+' actualizados antes de fallar. ':'')+boErr(e)}
+  if(ok)await refresh();bpBusy=b.disabled=false;
+}
+$('#bp-ab').addEventListener('click',precioTodos);
+$('#a-bu').addEventListener('input',()=>{$('#a-bf').value=+$('#a-bu').value?hoy():'';calcBase()});
+$('#s-pre').addEventListener('submit',async e=>{e.preventDefault();const t=+$('#c-tc').value||0;document.activeElement&&document.activeElement.blur();
+  if(await run('precios',{margen:+$('#c-mar').value||0,tc_fijo:t},'Precios actualizados.')){useAuto();syncTc();repaint()}});
 $('#newProd').addEventListener('click',()=>{$('#prodForm').hidden?openProd(null):$('#prodForm').hidden=true});
 $('#a-x').addEventListener('click',()=>$('#prodForm').hidden=true);
 $('#prodForm').addEventListener('submit',async e=>{e.preventDefault();const id=$('#a-id').value;
-  const d={id:id?+id:null,n:$('#a-n').value.trim(),pn:$('#a-pn').value.trim(),b:$('#a-b').value.trim(),a:$('#a-a').value,u:$('#a-u').value.trim()||'Pieza',m:+$('#a-m').value||0,costo:+$('#a-c').value||0,precio:+$('#a-p').value||0};
+  const d={id:id?+id:null,n:$('#a-n').value.trim(),pn:$('#a-pn').value.trim(),b:$('#a-b').value.trim(),a:$('#a-a').value,u:$('#a-u').value.trim()||'Pieza',m:+$('#a-m').value||0,costo:+$('#a-c').value||0,precio:+$('#a-p').value||0,base_usd:+$('#a-bu').value||0,base_fecha:+$('#a-bu').value?($('#a-bf').value||hoy()):'',base_pn:$('#a-bc').value.trim()};
   if(!id)d.s=+$('#a-s').value||0;
   if(await run('producto',d,id?'Pieza actualizada.':'Pieza agregada al inventario.'))$('#prodForm').hidden=true});
 $('#a-del').addEventListener('click',async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='¿Seguro? Toca otra vez para quitarla';return}
@@ -769,7 +892,7 @@ function openPed(tipo,pre){
   $$('#plines .pline').forEach(l=>fillPrice(l,true));pedTotal();
   f.scrollIntoView({behavior:'smooth',block:'start'});
 }
-function fillPrice(l,keep){const p=PARTS.find(x=>x.id==l.querySelector('.pl-p').value);const c=l.querySelector('.pl-c');if(p&&(!keep||!c.value))c.value=(pedTipo==='venta'?p.precio:p.costo)||''}
+function fillPrice(l,keep){const p=PARTS.find(x=>x.id==l.querySelector('.pl-p').value);const c=l.querySelector('.pl-c');if(p&&(!keep||!c.value))c.value=(pedTipo==='venta'?ventaMXN(p):p.costo)||''}
 $('#newVenta').addEventListener('click',()=>openPed('venta'));
 $('#newCompra').addEventListener('click',()=>openPed('compra'));
 $('#p-x').addEventListener('click',()=>$('#pedForm').hidden=true);
@@ -789,8 +912,8 @@ $('#peds').addEventListener('click',async e=>{const b=e.target.closest('[data-cx
   b.disabled=true;await run('cancelar',{id:+b.dataset.cxl},'Cancelado. La existencia se regresó.')});
 let pendingReq=null;
 $('#reqs').addEventListener('click',e=>{const b=e.target.closest('[data-tosale]');if(!b)return;const r=REQS.find(x=>x.id==b.dataset.tosale);if(!r)return;pendingReq=r.id;
-  $$('#subnav button').forEach(x=>x.classList.toggle('on',x.dataset.s==='ped'));['ord','inv','ped','req','set'].forEach(s=>$('#s-'+s).hidden=s!=='ped');
-  openPed('venta',{telefono:r.tel||'',contraparte:[r.name,r.co].filter(Boolean).join(' · '),notas:(r.ac?'Aeronave: '+r.ac:''),items:Object.keys(r.items||{}).filter(id=>PARTS.some(p=>p.id==id)).map(id=>({producto_id:+id,cantidad:r.items[id]}))})});
+  $$('#subnav button').forEach(x=>x.classList.toggle('on',x.dataset.s==='ped'));['ord','inv','ped','req','set'].forEach(s=>$('#s-'+s).hidden=s!=='ped');$('#s-pre').hidden=true;
+  openPed('venta',{telefono:r.tel||'',contraparte:[r.name,r.co].filter(Boolean).join(' · '),notas:(r.ac?'Aeronave: '+r.ac:''),items:Object.keys(r.items||{}).filter(id=>PARTS.some(p=>p.id==id)).map(id=>({producto_id:+id,cantidad:r.items[id],precio:r.usd&&r.usd[id]>0?enMXN(r.usd[id]):0}))})});
 $('#pinbtn').addEventListener('click',async()=>{const v=$('#c-pin').value.trim();if(!/^\d{4,8}$/.test(v)){$('#setmsg').textContent='El PIN debe tener de 4 a 8 números.';return}
   if(await run('pin',{nuevo:v},'PIN cambiado. Úsalo la próxima vez que entres.')){STAFF=v;$('#c-pin').value='';$('#setmsg').textContent='PIN cambiado.'}});
 
@@ -1080,6 +1203,7 @@ function techSheet(id){
   <dt>Ubicación</dt><dd>📍 ${esc(p.loc)}</dd><dt>Despacho</dt><dd>${p.s<=0?'Bajo pedido':p.aog?'⚡ AOG: listo para envío en 2 h':'24 a 48 h'}</dd><dt>Existencia</dt><dd>${p.s} ${esc(p.u.toLowerCase())}</dd></dl>
   ${p.hz?`<div class="warnbox">⚠️ ${esc(p.hz)}</div>`:''}
   ${p.cond==='AR'||p.cond==='RP'?`<div class="warnbox">Esta pieza se vende ${p.cond==='AR'?'tal como se removió':'como reparable'}. Antes de instalarse necesita inspección o reparación en un taller certificado; el taller G&J puede hacerlo.</div>`:''}
+  ${priceHTML(p)}<p class="note">${esc(priceNote())}</p>
   <h4>Compatible con</h4><div class="mini">${(p.comp||[]).map(m=>`<span>${esc(m)}</span>`).join('')||'<span>Consultar</span>'}</div>
   <h4>Alternas o equivalentes aprobadas</h4><div class="alts">${alts||'<p class="pn">Sin alternas registradas.</p>'}</div>
   <div class="actions" style="margin-top:14px"><button class="btn" data-cert="${p.id}">Ver certificado</button><button class="btn red" data-add="${p.id}">${cart[p.id]?'Agregado ('+cart[p.id]+')':'+ Cotizar'}</button></div>
